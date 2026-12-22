@@ -1,0 +1,15 @@
+.venv/
+.env
+.env.*
+secrets/
+jobs/
+voice/
+data/raw/
+__pycache__/
+.pytest_cache/
+.DS_Store
+*.mp4
+*.wav
+*.m4a
+*.pyc
+*.egg-info/

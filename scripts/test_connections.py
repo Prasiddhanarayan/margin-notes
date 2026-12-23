@@ -19,12 +19,13 @@ def check_gemini() -> bool:
     try:
         from google import genai
 
+        model = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
         client = genai.Client(api_key=api_key)
         resp = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model=model,
             contents="Reply with the single word: OK",
         )
-        print(f"[PASS] Gemini (gemini-2.5-flash): {resp.text.strip()!r}")
+        print(f"[PASS] Gemini ({model}): {resp.text.strip()!r}")
         return True
     except Exception as exc:  # noqa: BLE001
         print(f"[FAIL] Gemini: {exc}")

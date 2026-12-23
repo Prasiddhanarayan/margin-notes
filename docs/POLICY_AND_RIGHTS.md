@@ -13,9 +13,9 @@
 ## Allowlisted Royalty-Free Music (`assets/music/`)
 | Filename | Title | Author / Source | License | Added |
 | :--- | :--- | :--- | :--- | :--- |
-| _(add 2–3 tracks in Step 1.47)_ | — | — | — | — |
+| _(add 2–3 tracks in Step 1.46)_ | — | — | — | — |
 
 ## Allowlisted CC0 Sound Effects (`assets/sfx/`)
 | Filename | Effect | Source | License | Added |
 | :--- | :--- | :--- | :--- | :--- |
-| _(add 4–6 SFX in Step 1.47)_ | — | — | — | — |
+| _(add 4–6 SFX in Step 1.46)_ | — | — | — | — |

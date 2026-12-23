@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ issue.title }} — Margin Notes{% endblock %}
+{% block content %}
+<article class="essay">
+  <div class="issue-meta">{{ issue.published_date }} · Issue {{ issue.job_id }}</div>
+  <h1>{{ issue.title }}</h1>
+  {% if issue.subtitle %}<p class="subtitle">{{ issue.subtitle }}</p>{% endif %}
+
+  {% if issue.youtube_url %}
+  <div class="short-callout">
+    <strong>Companion YouTube Short (60–90s):</strong>
+    <a href="{{ issue.youtube_url }}" target="_blank" rel="noopener">Watch the condensed video edition &rarr;</a>
+  </div>
+  {% endif %}
+
+  {% if issue.hero_image %}
+  <figure class="hero-fig">
+    <img src="{{ issue.hero_image }}" alt="{{ issue.title }}" />
+  </figure>
+  {% endif %}
+
+  <div class="essay-body">
+    {{ body_html | safe }}
+  </div>
+
+  <div class="back-nav">
+    <a href="../../index.html">&larr; Back to Margin Notes Archive</a>
+  </div>
+</article>
+{% endblock %}

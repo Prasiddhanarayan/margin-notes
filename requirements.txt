@@ -17,4 +17,5 @@ tabulate
 tenacity
 fastapi
 uvicorn
+httpx
 pytest

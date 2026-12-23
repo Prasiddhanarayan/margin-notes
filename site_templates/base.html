@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{% block title %}Margin Notes{% endblock %}</title>
+  <link rel="stylesheet" href="{{ base_prefix }}style.css" />
+  <link rel="alternate" type="application/rss+xml" title="Margin Notes RSS" href="{{ base_prefix }}feed.xml" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="{{ base_prefix }}index.html">
+        <span class="brand-dot"></span> Margin Notes
+      </a>
+      <nav>
+        <a href="{{ base_prefix }}index.html">Archive</a>
+        <a href="{{ base_prefix }}feed.xml">RSS</a>
+      </nav>
+    </div>
+  </header>
+  <main class="container">
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="site-footer">
+    <div class="container">
+      <p>Margin Notes — Independent essays &amp; 60–90s YouTube Shorts through a theory lens.</p>
+    </div>
+  </footer>
+</body>
+</html>

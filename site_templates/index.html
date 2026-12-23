@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Margin Notes — Independent Newsletter Archive{% endblock %}
+{% block content %}
+<section class="hero">
+  <span class="eyebrow">THEORY LENS · INCENTIVES · SYSTEMS</span>
+  <h1>Sharp essays on what actually drives the news.</h1>
+  <p class="lead">Every issue pairs a 1,000–1,500 word researched English essay with a 60–90 second companion YouTube Short.</p>
+</section>
+
+<section class="issue-list">
+  {% if issues %}
+    {% for issue in issues %}
+    <article class="issue-card">
+      <div class="issue-meta">{{ issue.published_date }} · {{ issue.job_id }}</div>
+      <h2><a href="issues/{{ issue.slug }}/index.html">{{ issue.title }}</a></h2>
+      <p>{{ issue.subtitle or issue.thesis }}</p>
+      <div class="card-links">
+        <a class="btn-link" href="issues/{{ issue.slug }}/index.html">Read essay &rarr;</a>
+        {% if issue.youtube_url %}
+        <a class="pill" href="{{ issue.youtube_url }}" target="_blank" rel="noopener">Watch 60–90s Short</a>
+        {% endif %}
+      </div>
+    </article>
+    {% endfor %}
+  {% else %}
+    <div class="empty-state">First issue coming soon.</div>
+  {% endif %}
+</section>
+{% endblock %}

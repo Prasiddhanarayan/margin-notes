@@ -73,6 +73,12 @@ feeds:
     url: "https://www.economist.com/finance-and-economics/rss.xml"
   - name: "Livemint - Opinion"
     url: "https://www.livemint.com/rss/opinion"
+  - name: "Livemint - Companies"
+    url: "https://www.livemint.com/rss/companies"
+  - name: "Economic Times - Tech"
+    url: "https://economictimes.indiatimes.com/tech/rssfeeds/13357270.cms"
+  - name: "Marginal Revolution"
+    url: "https://marginalrevolution.com/feed"
   - name: "ArXiv CS.AI"
     url: "https://rss.arxiv.org/rss/cs.AI"
 

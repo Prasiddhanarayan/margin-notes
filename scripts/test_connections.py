@@ -1,4 +1,4 @@
-"""Read-only connection smoke test for Margin Notes (Gemini, Google Sheets, Instagram)."""
+"""Read-only connection smoke test for Margin Notes (Gemini, Google Sheets, YouTube)."""
 
 from __future__ import annotations
 
@@ -63,36 +63,12 @@ def check_youtube_files() -> bool:
     return False
 
 
-def check_instagram() -> bool:
-    ig_user_id = os.getenv("IG_USER_ID", "").strip()
-    ig_token = os.getenv("IG_ACCESS_TOKEN", "").strip()
-    if not ig_user_id or not ig_token:
-        print("[SKIP] Instagram: IG_USER_ID or IG_ACCESS_TOKEN is empty in .env")
-        return False
-    try:
-        import requests
-
-        resp = requests.get(
-            f"https://graph.facebook.com/v21.0/{ig_user_id}",
-            params={"fields": "id,username", "access_token": ig_token},
-            timeout=15,
-        )
-        resp.raise_for_status()
-        data = resp.json()
-        print(f"[PASS] Instagram: id={data.get('id')} username={data.get('username')}")
-        return True
-    except Exception as exc:  # noqa: BLE001
-        print(f"[FAIL] Instagram: {exc}")
-        return False
-
-
 def main() -> int:
     load_dotenv(REPO_ROOT / ".env")
     results = [
         check_gemini(),
         check_sheets(),
         check_youtube_files(),
-        check_instagram(),
     ]
     passed = sum(results)
     print(f"\nSummary: {passed}/{len(results)} checks passed.")

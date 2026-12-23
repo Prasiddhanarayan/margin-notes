@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "marginnotes"
 version = "0.1.0"
-description = "Dual-output AI pipeline: 800-1,200w English newsletter + 60-90s Hinglish Short"
+description = "Dual-output AI pipeline: 1,000-1,500w rich English newsletter (GitHub Pages + Email) + 60-90s English YouTube Short + Desktop Web App"
 requires-python = ">=3.11"
 
 [project.scripts]

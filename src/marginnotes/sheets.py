@@ -107,12 +107,12 @@ class ControlPanelClient:
         headers = rows[0]
         records: list[dict[str, Any]] = []
         for idx, row in enumerate(rows[1:], start=2):
-            if not any(cell.strip() for cell in row):
-                continue
             rec: dict[str, Any] = {"_row": idx}
             for col_idx, header in enumerate(headers):
                 raw_val = row[col_idx] if col_idx < len(row) else ""
                 rec[header] = _to_bool(raw_val) if header in BOOLEAN_TOPIC_COLUMNS else raw_val
+            if not str(rec.get("ID", "")).strip() and not str(rec.get("Topic", "")).strip():
+                continue
             if status is None or rec.get("Status", "").strip().lower() == status.strip().lower():
                 records.append(rec)
         return records
@@ -125,7 +125,7 @@ class ControlPanelClient:
         sources: str = "",
         status: str = "Suggested",
     ) -> None:
-        """Append a new row to Topics with all 4 Revise/Approve checkboxes FALSE."""
+        """Write a new topic into the first empty Topics row (preserving checkbox rows)."""
         row = [
             job_id,
             topic,
@@ -140,7 +140,24 @@ class ControlPanelClient:
             "",      # Newsletter URL
             "",      # YouTube URL
         ]
-        self._append_row(TOPICS_TAB, row)
+        rows = self._get_all_values(TOPICS_TAB)
+        headers = rows[0] if rows else []
+        id_col = headers.index("ID") if "ID" in headers else 0
+        topic_col = headers.index("Topic") if "Topic" in headers else 1
+
+        target_row: int | None = None
+        for idx, existing in enumerate(rows[1:], start=2):
+            id_val = existing[id_col].strip() if id_col < len(existing) else ""
+            topic_val = existing[topic_col].strip() if topic_col < len(existing) else ""
+            if not id_val and not topic_val:
+                target_row = idx
+                break
+
+        if target_row is not None:
+            cells = [gspread.Cell(row=target_row, col=c + 1, value=v) for c, v in enumerate(row)]
+            self._update_cells(TOPICS_TAB, cells)
+        else:
+            self._append_row(TOPICS_TAB, row)
 
     def update_topic(self, job_id: str, updates: dict[str, Any]) -> bool:
         """Update specific columns for the row matching job_id in Topics."""

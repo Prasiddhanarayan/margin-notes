@@ -1,0 +1,93 @@
+# Margin Notes — Central Configuration
+
+project:
+  name: "Margin Notes"
+  version: "0.1.0"
+  language: "en"
+
+gemini:
+  # Default fast model verified active on Google AI Studio
+  fast_model: "gemini-3.5-flash-lite"
+  # Higher-reasoning model for research synthesis and newsletter drafting
+  pro_model: "gemini-3.5-flash-lite"
+  # Native image generation model for newsletter illustrations & Short visuals
+  image_model: "gemini-2.5-flash-image"
+  temperature: 0.4
+
+newsletter:
+  language: "en"
+  min_words: 1000
+  max_words: 1500
+  max_visual_slots: 4
+
+short:
+  language: "en"
+  min_duration_sec: 55
+  target_min_sec: 60
+  target_max_sec: 90
+  max_duration_sec: 90
+
+video:
+  width: 1080
+  height: 1920
+  fps: 30
+  video_codec: "libx264"
+  audio_codec: "aac"
+  crf: 20
+  preset: "medium"
+  audio_bitrate: "192k"
+  target_lufs: -14.0
+  music_db: -20.0
+  sfx_db: -14.0
+
+tts:
+  # Local dev fallback (free, fast); production uses Colab Chatterbox cloned voice
+  engine: "edge-tts"
+  edge_voice: "en-IN-PrabhatNeural"
+  use_colab_cloned_voice: true
+
+animation:
+  # 20-30% of Short (~15-25s) uses high-quality cloud I2V animation
+  target_share_pct: 25
+  max_budget_inr: 100
+  default_provider: "colab"
+  paid_providers:
+    - "fal"
+    - "replicate"
+    - "gemini_veo"
+
+brand:
+  primary: "#1A1A2E"
+  accent: "#E94560"
+  background: "#FAF8F5"
+  surface: "#FFFFFF"
+  text: "#16161A"
+  muted: "#6B7280"
+  font_sans: "Inter"
+  font_serif: "Georgia"
+
+feeds:
+  - name: "Hacker News Frontpage"
+    url: "https://hnrss.org/frontpage"
+  - name: "The Economist - Finance & Economics"
+    url: "https://www.economist.com/finance-and-economics/rss.xml"
+  - name: "Livemint - Opinion"
+    url: "https://www.livemint.com/rss/opinion"
+  - name: "ArXiv CS.AI"
+    url: "https://rss.arxiv.org/rss/cs.AI"
+
+sheets:
+  tabs:
+    topics: "Topics"
+    drafts: "Drafts"
+    log: "Log"
+    subscribers: "Subscribers"
+
+paths:
+  jobs_dir: "jobs"
+  prompts_dir: "prompts"
+  music_dir: "assets/music"
+  sfx_dir: "assets/sfx"
+  notebooks_dir: "notebooks"
+  site_dir: "site"
+  site_templates_dir: "site_templates"

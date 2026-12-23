@@ -9,7 +9,7 @@
   4. Preview the rendered Short and newsletter, leave feedback, and run **media iteration loops** until you give the **Gate 2 go-ahead (`Approved`)**
   5. Trigger publishing across all channels
   6. **Manage Newsletter Subscribers:** Add/view/remove subscriber email addresses directly in the web app (persisted in the `Subscribers` tab so every future newsletter reaches them automatically)
-- **Control Panel (Google Sheet):** Four tabs (`Topics`, `Drafts`, `Log`, `Subscribers`) synced with the desktop web app.
+- **Control Panel (Google Sheet):** Four tabs (`Topics`, `Drafts`, `Log`, `Subscribers`) synced with the desktop web app. The `Topics` tab includes separate **`Approve Newsletter`** and **`Approve Short`** checkboxes so each output can be approved independently.
 - **Publishing:**
   - **English Newsletter:** Auto-publishes to **GitHub Pages** (via `.github/workflows/pages.yml` deploying `site/`), rebuilds once the YouTube Short URL returns so the article links its companion Short, and **automatically emails the formatted newsletter to all saved subscribers**.
   - **English Short:** Renders via **pure FFmpeg** (<200 MB RAM on 8 GB MacBook Air, with an optional Google Colab rendering notebook if compute becomes a bottleneck) and uploads to **YouTube Shorts**.

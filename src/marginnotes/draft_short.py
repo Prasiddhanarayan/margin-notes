@@ -104,6 +104,14 @@ Return ONLY valid JSON matching this schema:
             raw2["version"] = version
             script = ShortScript.model_validate(raw2)
 
+        # Hard guardrail: never allow synthetic charts without a cited source_url
+        for sc in script.scenes:
+            if sc.visual_type == "chart":
+                src = (sc.chart_spec.source_url if sc.chart_spec else "").strip()
+                if not src or not src.startswith("http"):
+                    sc.visual_type = "diagram"
+                    sc.chart_spec = None
+
         serialized = script.model_dump_json(indent=2) + "\n"
         short_path.write_text(serialized, encoding="utf-8")
         (job_dir / f"short_v{version}.json").write_text(serialized, encoding="utf-8")

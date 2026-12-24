@@ -17,8 +17,10 @@ from fastapi.responses import FileResponse, HTMLResponse
 from pydantic import BaseModel
 
 from marginnotes import jobs
+from marginnotes.animate import animate_scenes
 from marginnotes.audio import generate_audio
 from marginnotes.captions import generate_captions
+from marginnotes.colab_sync import push_job_for_colab
 from marginnotes.cover import generate_covers
 from marginnotes.draft_newsletter import draft_newsletter
 from marginnotes.draft_short import draft_short
@@ -170,12 +172,22 @@ def api_update_gate(job_id: str, req: GateApprovalRequest) -> dict[str, Any]:
     return {"job_id": job_id, "updated": updates}
 
 
+@app.post("/api/jobs/{job_id}/colab-prep")
+def api_colab_prep(job_id: str) -> dict[str, Any]:
+    try:
+        build_job_visuals(job_id)
+        return push_job_for_colab(job_id)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.post("/api/jobs/{job_id}/media")
 def api_run_media(job_id: str) -> dict[str, Any]:
     client = _get_client()
     generate_audio(job_id)
     generate_captions(job_id)
     build_job_visuals(job_id)
+    animate_scenes(job_id)
     generate_covers(job_id)
     render_short(job_id)
     qa = run_qa(job_id)
@@ -314,6 +326,7 @@ DASHBOARD_HTML = """<!doctype html>
       <div>
         <button onclick="runStage('draft')">Run Research + Drafts</button>
         <button class="accent" onclick="setGate({status:'Draft Approved'})">Gate 1: Approve Drafts</button>
+        <button class="outline" onclick="runStage('colab-prep')">Prep for Colab GPU (Sync to Drive)</button>
         <button onclick="runStage('media')">Produce Media + Render</button>
       </div>
       <div style="margin-top:10px">

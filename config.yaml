@@ -54,9 +54,16 @@ tts:
 
 animation:
   # 20-30% of Short (~15-25s) uses high-quality cloud I2V animation
+  # Free-first on personal Google Colab T4 (notebooks/colab_gpu_worker.ipynb or notebooks/animate.ipynb).
+  # If Colab clips are absent AND FAL_KEY is set in .env, automatically falls back to paid cloud I2V within max_budget_inr.
   target_share_pct: 25
   max_budget_inr: 100
   default_provider: "colab"
+  use_colab_drive_sync: true
+  allow_paid_fallback: true
+  fal_model: "fal-ai/wan-i2v"
+  drive_jobs_folder: "AI portfolio/Margin Notes/jobs"
+  drive_jobs_folder_id: "1VQWP2R_bhml18c3yCISVWRBeftN-iYsD"
   paid_providers:
     - "fal"
     - "replicate"

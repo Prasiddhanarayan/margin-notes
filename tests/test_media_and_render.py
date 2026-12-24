@@ -125,3 +125,31 @@ def test_end_to_end_media_render_qa_preview_telemetry(tmp_path: Path) -> None:
 
     tel = load_telemetry(job_dir)
     assert tel["total_tokens"] == 1200 and len(tel["stages"]) == 1
+
+
+def test_animate_scenes_ingests_colab_local_ext_dir(tmp_path: Path) -> None:
+    from marginnotes.animate import animate_scenes
+
+    job_id = "MN-COLAB"
+    jobs.init_job(job_id, topic="Colab Animation Test", angle="GPU offload", jobs_root=tmp_path)
+    job_dir = tmp_path / job_id
+    script = ShortScript(
+        job_id=job_id,
+        title="Colab Test",
+        hook="Testing Colab offload.",
+        scenes=[
+            Scene(scene_id=1, narration="Scene 1.", on_screen_text="ONE", visual_type="ai_animated"),
+            Scene(scene_id=2, narration="Scene 2.", on_screen_text="TWO", visual_type="ai_image"),
+            Scene(scene_id=3, narration="Scene 3.", on_screen_text="THREE", visual_type="diagram"),
+        ],
+    )
+    (job_dir / "short.json").write_text(script.model_dump_json(indent=2), encoding="utf-8")
+    ext_dir = job_dir / "animated_ext"
+    ext_dir.mkdir(parents=True, exist_ok=True)
+    (ext_dir / "scene_01_anim.mp4").write_bytes(b"fake-colab-mp4")
+
+    res = animate_scenes(job_id, jobs_root=tmp_path, use_drive_sync=False)
+    assert res["est_cost_inr"] == 0.0
+    assert res["animated_clips"]["1"] == "animated/scene_01_anim.mp4"
+    assert (job_dir / "animated" / "scene_01_anim.mp4").exists()
+

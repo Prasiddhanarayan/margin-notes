@@ -5,10 +5,10 @@
 | Desktop Web App | Local FastAPI + clean HTML/JS (`src/marginnotes/app.py` + Mac launcher) | ₹0 local; drives topics, 2-gate iteration loops, subscriber emails, and publishing |
 | LLM & Research | Gemini API (`gemini-2.5-flash`) | ₹0 free tier; key in `.env` |
 | Control Panel & Subscribers | Google Sheets (`Topics`, `Drafts`, `Log`, `Subscribers`) | ₹0 via Google Service Account (`secrets/sa.json`) |
-| Voice (Primary) | Chatterbox TTS (`notebooks/voice.ipynb`, English voice clone) | ₹0 on personal Colab/Kaggle T4 (never work laptop) |
+| Voice (Primary) | Chatterbox TTS (`notebooks/colab_gpu_worker.ipynb` or `notebooks/voice.ipynb`, English voice clone) | ₹0 on personal Colab T4 via Google Drive sync (offloaded from 8 GB M2 Mac) |
 | Voice (Dev Fallback) | `edge-tts` (`en-IN-PrabhatNeural` / English neural voice) | ₹0 local CLI |
 | Newsletter & Scene Visuals | `gemini-2.5-flash-image` + Pillow cards + Mermaid diagrams + attributed photos | ₹0 free tier / local |
-| AI Animation (20–30% of Short, ~15–25s) | **Free:** Colab T4/Kaggle (`LTX-Video 2B`, `Wan2.1-1.3B`, `CogVideoX-2B`)<br>**Paid Cloud I2V (~₹40–₹100/video):** `Wan 2.1/2.2 14B`, `Kling 1.6/2.0`, `Hailuo/MiniMax`, `Seedance 1.0 Lite / LTX-13B`, `Veo 2/3 Fast` (via fal.ai / Replicate / Gemini API) | ₹0 free Colab default, or ≤₹100/video for showcase-grade cloud I2V clips |
+| AI Animation (20–30% of Short, ~15–25s) | **Free (Default):** Colab T4 (`notebooks/colab_gpu_worker.ipynb` or `notebooks/animate.ipynb`, `LTX-Video 2B`) with automatic Google Drive sync (`marginnotes colab-prep`)<br>**Paid Cloud I2V Fallback (~₹40–₹100/video):** `Wan 2.1/2.2 14B`, `Kling 1.6/2.0`, `Hailuo/MiniMax`, `Seedance 1.0 Lite / LTX-13B`, `Veo 2/3 Fast` (via fal.ai / Replicate / Gemini API when `FAL_KEY` is set) | ₹0 free Colab default, or ≤₹100/video for showcase-grade cloud I2V clips |
 | Charts | `matplotlib` static PNGs (newsletter) + animated 1080×1920 MP4 (Short) | ₹0 local |
 | Assembly & Mixing | Pure FFmpeg + ffprobe (optional `notebooks/render_colab.ipynb` fallback) | ₹0 local (`<200 MB RAM`) or free Colab |
 | Newsletter Host | GitHub Pages via `.github/workflows/pages.yml` (`site/`) | ₹0 public repo |

@@ -13,6 +13,7 @@ import requests
 from marginnotes import jobs
 from marginnotes.animate import animate_scenes
 from marginnotes.audio import generate_audio
+from marginnotes.colab_sync import push_job_for_colab
 from marginnotes.captions import generate_captions
 from marginnotes.config import get_env, load_config, resolve_repo_path
 from marginnotes.cover import generate_covers
@@ -99,11 +100,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_rev.add_argument("--newsletter-only", action="store_true")
     p_rev.add_argument("--short-only", action="store_true")
 
+    p_colab = sub.add_parser("colab-prep", help="Build keyframes and sync short.json + keyframes to Google Drive for Colab T4")
+    p_colab.add_argument("--job", required=True)
+
     p_media = sub.add_parser("media", help="Generate voiceover, captions, visuals, animation, cover, and preview")
     p_media.add_argument("--job", required=True)
     p_media.add_argument("--use-external-audio", type=Path, default=None)
     p_media.add_argument("--use-colab-clips", type=Path, default=None)
-    p_media.add_argument("--anim-provider", default="colab")
+    p_media.add_argument("--anim-provider", default=None)
 
     p_ren = sub.add_parser("render", help="Render 1080x1920 short.mp4 via pure FFmpeg")
     p_ren.add_argument("--job", required=True)
@@ -176,6 +180,12 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 res = process_sheet_revisions()
                 print(json.dumps(res, indent=2))
+            return 0
+
+        if args.command == "colab-prep":
+            build_job_visuals(args.job)
+            synced = push_job_for_colab(args.job)
+            print(json.dumps(synced, indent=2))
             return 0
 
         if args.command == "media":

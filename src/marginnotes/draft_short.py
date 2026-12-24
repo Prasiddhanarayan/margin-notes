@@ -82,7 +82,7 @@ Return ONLY valid JSON matching this schema:
 }}
 """
     try:
-        res = generate_text(prompt, use_pro=False, json_mode=True)
+        res = generate_text(prompt, use_pro=False, json_mode=True, response_schema=ShortScript)
         raw = res.as_json()
         version = _next_short_version(job_dir)
         raw["job_id"] = job_id
@@ -98,7 +98,7 @@ Return ONLY valid JSON matching this schema:
                 f"Please {adjust_dir} the narration across scenes while preserving all facts and JSON schema.\n\n"
                 f"{script.model_dump_json(indent=2)}"
             )
-            res2 = generate_text(fix_prompt, use_pro=False, json_mode=True)
+            res2 = generate_text(fix_prompt, use_pro=False, json_mode=True, response_schema=ShortScript)
             raw2 = res2.as_json()
             raw2["job_id"] = job_id
             raw2["version"] = version
@@ -120,6 +120,18 @@ Return ONLY valid JSON matching this schema:
             },
             jobs_root=jobs_root,
         )
+        try:
+            from marginnotes.docs_sync import push_short_doc
+
+            push_short_doc(job_id, version=version, jobs_root=jobs_root)
+        except Exception:
+            pass
+        try:
+            from marginnotes.cleanup import prune_job_storage
+
+            prune_job_storage(job_id, jobs_root=jobs_root)
+        except Exception:
+            pass
         return script
     except Exception as exc:
         jobs.mark_stage_failed(job_id, "draft_short", str(exc), input_payload=payload, jobs_root=jobs_root)

@@ -106,11 +106,22 @@ Return ONLY valid JSON matching this schema:
 }}
 """
     try:
-        res = generate_text(prompt, use_pro=True, json_mode=True)
+        res = generate_text(prompt, use_pro=True, json_mode=True, response_schema=NewsletterDraft)
         raw = res.as_json()
         version = _next_version(job_dir, "article_v", ".md")
         raw["job_id"] = job_id
         raw["version"] = version
+        normalized_slots = []
+        for idx, slot in enumerate(raw.get("visual_slots") or [], start=1):
+            if not isinstance(slot, dict):
+                continue
+            s = dict(slot)
+            if not s.get("slot_id"):
+                s["slot_id"] = f"slot_{idx}"
+            if s.get("prompt_or_query") is None:
+                s["prompt_or_query"] = ""
+            normalized_slots.append(s)
+        raw["visual_slots"] = normalized_slots
         draft = NewsletterDraft.model_validate(raw)
 
         full_md = (
@@ -138,12 +149,28 @@ Return ONLY valid JSON matching this schema:
         )
         jobs.update_job_status(job_id, "Drafted", jobs_root=jobs_root)
 
+        doc_info = None
+        try:
+            from marginnotes.docs_sync import push_newsletter_doc
+
+            doc_info = push_newsletter_doc(job_id, version=version, jobs_root=jobs_root)
+        except Exception:
+            doc_info = None
+
+        try:
+            from marginnotes.cleanup import prune_job_storage
+
+            prune_job_storage(job_id, jobs_root=jobs_root)
+        except Exception:
+            pass
+
         if sync_sheet:
             client = sheet_client or ControlPanelClient()
+            nl_link = doc_info["url"] if doc_info and doc_info.get("url") else str(article_path)
             client.append_draft(
                 job_id=job_id,
                 version=f"v{version}",
-                newsletter_link=str(article_path),
+                newsletter_link=nl_link,
                 short_summary=f"{draft.title} ({draft.word_count} words)",
                 factcheck_flags="Pending fact-check",
             )

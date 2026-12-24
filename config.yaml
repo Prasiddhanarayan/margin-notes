@@ -146,3 +146,11 @@ paths:
   notebooks_dir: "notebooks"
   site_dir: "site"
   site_templates_dir: "site_templates"
+
+retention:
+  # Keep only the latest N archived versions locally & in Google Drive
+  keep_local_versions: 1
+  keep_drive_doc_versions: 1
+  # Move pruned Google Docs into AI portfolio/Trash subfolder
+  drive_trash_folder_id: "1EfjfF6F3C8p39u-INl9xF7ylhweILQOy"
+  clean_intermediate_media_after_render: true

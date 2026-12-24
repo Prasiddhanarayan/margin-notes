@@ -20,8 +20,10 @@ from marginnotes import jobs
 from marginnotes.animate import animate_scenes
 from marginnotes.audio import generate_audio
 from marginnotes.captions import generate_captions
+from marginnotes.cleanup import prune_job_storage
 from marginnotes.colab_sync import push_job_for_colab
 from marginnotes.cover import generate_covers
+from marginnotes.docs_sync import push_newsletter_doc, push_short_doc, sync_job_docs_from_drive
 from marginnotes.draft_newsletter import draft_newsletter
 from marginnotes.draft_short import draft_short
 from marginnotes.factcheck import run_factcheck
@@ -34,6 +36,12 @@ from marginnotes.research import run_research
 from marginnotes.revise import run_revision
 from marginnotes.sheets import ControlPanelClient
 from marginnotes.suggest_topics import next_topic_id, suggest_and_push
+from marginnotes.topic_memory import (
+    get_highest_topic_num,
+    load_topic_history,
+    record_topics,
+    sync_and_prune_sheet,
+)
 from marginnotes.visuals import build_job_visuals
 
 app = FastAPI(title="Margin Notes Desktop Control App", version="0.1.0")
@@ -105,9 +113,12 @@ def api_suggest_topics(req: SuggestTopicsRequest | None = None) -> dict[str, Any
 def api_add_custom_topic(req: CustomTopicRequest) -> dict[str, Any]:
     client = _get_client()
     existing = client.get_topics()
-    job_id = next_topic_id(existing)
+    min_num = get_highest_topic_num(load_topic_history(), existing)
+    job_id = next_topic_id(existing, min_num=min_num)
     status = "Selected" if req.select_immediately else "Suggested"
     client.add_topic(job_id=job_id, topic=req.topic.strip(), angle=req.angle.strip(), sources=req.sources.strip(), status=status)
+    if req.select_immediately:
+        sync_and_prune_sheet(client)
     return {"job_id": job_id, "status": status}
 
 
@@ -117,7 +128,24 @@ def api_select_topic(job_id: str) -> dict[str, Any]:
     ok = client.update_topic(job_id, {"Status": "Selected"})
     if not ok:
         raise HTTPException(status_code=404, detail=f"Topic {job_id} not found")
-    return {"job_id": job_id, "status": "Selected"}
+    pruned = sync_and_prune_sheet(client)
+    return {"job_id": job_id, "status": "Selected", "pruned": pruned}
+
+
+@app.post("/api/topics/{job_id}/discard")
+def api_discard_topic(job_id: str) -> dict[str, Any]:
+    client = _get_client()
+    removed = client.remove_topic(job_id)
+    if not removed:
+        raise HTTPException(status_code=404, detail=f"Topic {job_id} not found")
+    record_topics([removed], outcome="discarded")
+    return {"job_id": job_id, "discarded": True}
+
+
+@app.post("/api/topics/cleanup")
+def api_cleanup_topics() -> dict[str, Any]:
+    client = _get_client()
+    return sync_and_prune_sheet(client)
 
 
 @app.post("/api/jobs/{job_id}/draft")
@@ -172,6 +200,36 @@ def api_update_gate(job_id: str, req: GateApprovalRequest) -> dict[str, Any]:
     return {"job_id": job_id, "updated": updates}
 
 
+@app.post("/api/jobs/{job_id}/push-docs")
+def api_push_docs(job_id: str) -> dict[str, Any]:
+    try:
+        job_dir = jobs.get_job_dir(job_id)
+        out: dict[str, Any] = {"job_id": job_id}
+        if (job_dir / "article.md").exists():
+            out["newsletter"] = push_newsletter_doc(job_id)
+        if (job_dir / "short.json").exists():
+            out["short"] = push_short_doc(job_id)
+        return out
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/jobs/{job_id}/pull-docs")
+def api_pull_docs(job_id: str) -> dict[str, Any]:
+    try:
+        return sync_job_docs_from_drive(job_id)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
+@app.post("/api/jobs/{job_id}/prune")
+def api_prune_job(job_id: str) -> dict[str, Any]:
+    try:
+        return prune_job_storage(job_id, include_intermediate_media=True)
+    except Exception as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+
 @app.post("/api/jobs/{job_id}/colab-prep")
 def api_colab_prep(job_id: str) -> dict[str, Any]:
     try:
@@ -209,9 +267,11 @@ def api_publish(job_id: str, dry_run: bool = False) -> dict[str, Any]:
 @app.get("/api/jobs/{job_id}/artifacts")
 def api_job_artifacts(job_id: str) -> dict[str, Any]:
     job_dir = jobs.get_job_dir(job_id)
+    job_meta = jobs.load_job(job_id) if (job_dir / "job.json").exists() else {}
     return {
         "job_id": job_id,
         "exists": job_dir.exists(),
+        "docs": job_meta.get("docs", {}),
         "article_md": (job_dir / "article.md").read_text(encoding="utf-8") if (job_dir / "article.md").exists() else "",
         "short_json": json.loads((job_dir / "short.json").read_text(encoding="utf-8")) if (job_dir / "short.json").exists() else None,
         "factcheck_md": (job_dir / "factcheck_report.md").read_text(encoding="utf-8") if (job_dir / "factcheck_report.md").exists() else "",
@@ -325,9 +385,12 @@ DASHBOARD_HTML = """<!doctype html>
       <h2>3. Active Job Inspector — <span id="activeJobId">None</span></h2>
       <div>
         <button onclick="runStage('draft')">Run Research + Drafts</button>
+        <button class="outline" onclick="runStage('push-docs')">Push to Google Docs</button>
+        <button class="accent" onclick="runStage('pull-docs')">Pull Live Google Doc Edits</button>
         <button class="accent" onclick="setGate({status:'Draft Approved'})">Gate 1: Approve Drafts</button>
         <button class="outline" onclick="runStage('colab-prep')">Prep for Colab GPU (Sync to Drive)</button>
         <button onclick="runStage('media')">Produce Media + Render</button>
+        <button class="outline" onclick="runStage('prune')">Clean Old Versions</button>
       </div>
       <div style="margin-top:10px">
         <button class="outline" onclick="setGate({approve_newsletter:true})">Tick Approve Newsletter</button>
@@ -394,7 +457,11 @@ async function selectJob(id) {
   const a = await api(`/api/jobs/${id}/artifacts`);
   document.getElementById('articleBox').textContent = a.article_md || '(No draft yet)';
   document.getElementById('fcBox').textContent = a.factcheck_md || '(No fact-check report yet)';
+  const nlDoc = a.docs && a.docs.newsletter && a.docs.newsletter.url;
+  const shDoc = a.docs && a.docs.short && a.docs.short.url;
   document.getElementById('previewLinks').innerHTML =
+    (nlDoc ? `<a href="${nlDoc}" target="_blank" style="margin-right:12px;font-weight:600">Edit Newsletter in Google Docs &rarr;</a>` : '') +
+    (shDoc ? `<a href="${shDoc}" target="_blank" style="margin-right:12px;font-weight:600">Edit Short Script in Google Docs &rarr;</a>` : '') +
     (a.has_preview ? `<a href="/preview/${id}/preview.html" target="_blank">Open Full Gate 2 Preview &rarr;</a> ` : '') +
     (a.has_video ? `<div style="margin-top:10px"><video controls width="240" src="/preview/${id}/short.mp4"></video></div>` : '');
 }

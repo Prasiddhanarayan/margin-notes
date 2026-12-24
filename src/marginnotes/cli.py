@@ -15,8 +15,15 @@ from marginnotes.animate import animate_scenes
 from marginnotes.audio import generate_audio
 from marginnotes.colab_sync import push_job_for_colab
 from marginnotes.captions import generate_captions
+from marginnotes.cleanup import prune_all_jobs, prune_job_storage
 from marginnotes.config import get_env, load_config, resolve_repo_path
 from marginnotes.cover import generate_covers
+from marginnotes.docs_sync import (
+    authorize_drive_oauth,
+    push_newsletter_doc,
+    push_short_doc,
+    sync_job_docs_from_drive,
+)
 from marginnotes.draft_newsletter import draft_newsletter
 from marginnotes.draft_short import draft_short
 from marginnotes.factcheck import run_factcheck
@@ -28,7 +35,9 @@ from marginnotes.qa import run_qa
 from marginnotes.render import render_short
 from marginnotes.research import run_research
 from marginnotes.revise import process_sheet_revisions, run_revision
+from marginnotes.sheets import ControlPanelClient
 from marginnotes.suggest_topics import suggest_and_push
+from marginnotes.topic_memory import sync_and_prune_sheet
 from marginnotes.visuals import build_job_visuals
 
 
@@ -88,6 +97,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_poll = sub.add_parser("poll", help="Pick up Selected rows from Google Sheets")
     p_poll.add_argument("--dry-run", action="store_true")
 
+    p_clean = sub.add_parser("cleanup", help="Archive and remove discarded/unpicked topics from the Control Panel Sheet")
+    p_clean.add_argument("--dry-run", action="store_true")
+
     p_res = sub.add_parser("research", help="Collect sources and extract facts for a job")
     p_res.add_argument("--job", required=True)
 
@@ -99,6 +111,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_rev.add_argument("--feedback", default="")
     p_rev.add_argument("--newsletter-only", action="store_true")
     p_rev.add_argument("--short-only", action="store_true")
+
+    sub.add_parser("auth-drive", help="One-time Google Drive OAuth login to enable live Google Docs sync")
+
+    p_push = sub.add_parser("push-docs", help="Push newsletter (article.md) and Short script (short.json) to Google Drive as editable Google Docs")
+    p_push.add_argument("--job", required=True)
+
+    p_pull = sub.add_parser("pull-docs", help="Pull live edits from Google Docs back into local article.md & short.json and finalize versions")
+    p_pull.add_argument("--job", required=True)
+
+    p_prune = sub.add_parser("prune", help="Clean superseded local & Google Drive draft versions to keep storage small")
+    p_prune.add_argument("--job", default="", help="Specific job ID to prune")
+    p_prune.add_argument("--all", action="store_true", dest="prune_all", help="Prune all jobs in jobs/")
+    p_prune.add_argument("--keep", type=int, default=None, help="Override number of archived versions to keep")
+    p_prune.add_argument("--include-media", action="store_true", help="Also clean temporary render frames/intermediates after short.mp4 exists")
 
     p_colab = sub.add_parser("colab-prep", help="Build keyframes and sync short.json + keyframes to Google Drive for Colab T4")
     p_colab.add_argument("--job", required=True)
@@ -159,6 +185,11 @@ def main(argv: Sequence[str] | None = None) -> int:
             print(json.dumps(picked, indent=2))
             return 0
 
+        if args.command == "cleanup":
+            summary = sync_and_prune_sheet(ControlPanelClient(), dry_run=args.dry_run)
+            print(json.dumps(summary, indent=2))
+            return 0
+
         if args.command == "research":
             brief = run_research(args.job)
             print(f"Saved sources.json for {args.job} ({len(brief.get('key_facts', []))} facts).")
@@ -180,6 +211,43 @@ def main(argv: Sequence[str] | None = None) -> int:
             else:
                 res = process_sheet_revisions()
                 print(json.dumps(res, indent=2))
+            return 0
+
+        if args.command == "auth-drive":
+            token_path = authorize_drive_oauth()
+            print(f"Google Drive OAuth authorized! Token saved to {token_path}")
+            return 0
+
+        if args.command == "push-docs":
+            out: dict[str, object] = {"job_id": args.job}
+            job_dir = jobs.get_job_dir(args.job)
+            if (job_dir / "article.md").exists():
+                out["newsletter"] = push_newsletter_doc(args.job)
+            if (job_dir / "short.json").exists():
+                out["short"] = push_short_doc(args.job)
+            print(json.dumps(out, indent=2))
+            return 0
+
+        if args.command == "pull-docs":
+            res = sync_job_docs_from_drive(args.job)
+            print(json.dumps(res, indent=2))
+            return 0
+
+        if args.command == "prune":
+            if args.prune_all or not args.job:
+                res = prune_all_jobs(
+                    keep_local=args.keep,
+                    keep_drive=args.keep,
+                    include_intermediate_media=args.include_media,
+                )
+            else:
+                res = prune_job_storage(
+                    args.job,
+                    keep_local=args.keep,
+                    keep_drive=args.keep,
+                    include_intermediate_media=args.include_media,
+                )
+            print(json.dumps(res, indent=2))
             return 0
 
         if args.command == "colab-prep":

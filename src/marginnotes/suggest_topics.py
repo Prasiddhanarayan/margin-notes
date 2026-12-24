@@ -12,6 +12,13 @@ import requests
 from marginnotes.config import REPO_ROOT, load_config
 from marginnotes.llm import generate_text
 from marginnotes.sheets import ControlPanelClient
+from marginnotes.topic_memory import (
+    build_preference_prompt_block,
+    get_all_known_titles,
+    get_highest_topic_num,
+    load_topic_history,
+    sync_and_prune_sheet,
+)
 
 DEFAULT_TIMEOUT = 8
 USER_AGENT = "MarginNotesBot/0.1 (+https://github.com/Prasiddhanarayan/margin-notes)"
@@ -93,9 +100,13 @@ def fetch_rss_items(
     return items
 
 
-def next_topic_id(existing_topics: list[dict[str, Any]], prefix: str = "MN") -> str:
-    """Compute the next sequential topic ID such as MN-001."""
-    max_num = 0
+def next_topic_id(
+    existing_topics: list[dict[str, Any]],
+    prefix: str = "MN",
+    min_num: int = 0,
+) -> str:
+    """Compute the next sequential topic ID such as MN-001 (never reusing archived IDs)."""
+    max_num = max(0, int(min_num))
     pattern = re.compile(rf"^{re.escape(prefix)}-(\d+)$", re.IGNORECASE)
     for rec in existing_topics:
         match = pattern.match(str(rec.get("ID", "")).strip())
@@ -109,6 +120,7 @@ def propose_topics_with_gemini(
     existing_titles: list[str] | None = None,
     count: int = 12,
     focus: str = "",
+    preference_block: str = "",
 ) -> list[dict[str, Any]]:
     """Ask Gemini to turn raw RSS items into a broad, diverse menu of India-focused Margin Notes topics."""
     style_path = REPO_ROOT / "docs" / "STYLE_GUIDE.md"
@@ -131,13 +143,15 @@ def propose_topics_with_gemini(
         )
     )
 
+    preference_section = f"\n{preference_block.strip()}\n" if preference_block.strip() else ""
+
     prompt = f"""You are the editorial strategist for Margin Notes (English newsletter + 60-90s English YouTube Shorts focused on India).
 Follow this Style Guide strictly:
 {style_guide}
 
-Existing topics already covered (do NOT duplicate):
+Existing or previously discarded topics (do NOT duplicate or re-suggest):
 {existing_blob}
-
+{preference_section}
 Recent RSS items (interleaved across 20+ Indian feeds spanning politics, economy, society, cities, education, startups, law, environment, culture, and sports):
 {headlines_blob}
 
@@ -171,8 +185,10 @@ def suggest_and_push(
     count: int | None = None,
     focus: str = "",
     dry_run: bool = False,
+    prune_previous_suggestions: bool = True,
+    history_path: Any = None,
 ) -> list[dict[str, Any]]:
-    """Fetch RSS feeds, generate diverse India-focused topics, and append to Topics tab."""
+    """Archive & remove previous unpicked suggestions, learn from topic history, and push fresh topics."""
     cfg = load_config()
     target_count = count if count is not None else int(cfg.get("topics", {}).get("default_count", 12))
 
@@ -181,20 +197,34 @@ def suggest_and_push(
         raise RuntimeError("No RSS items could be fetched. Check internet connectivity or feeds in config.yaml.")
 
     sheet_client = client or (None if dry_run else ControlPanelClient())
+
+    # 1. Archive & remove prior unpicked/discarded suggestions so only approved topics stay in the Sheet
+    if sheet_client and not dry_run and prune_previous_suggestions:
+        sync_and_prune_sheet(sheet_client, history_path=history_path)
+
     existing = sheet_client.get_topics() if sheet_client else []
-    existing_titles = [str(r.get("Topic", "")) for r in existing if r.get("Topic")]
+    history = load_topic_history(history_path)
+
+    # Combine current Sheet titles with all archived approved + discarded titles
+    known_titles = list(dict.fromkeys(
+        [str(r.get("Topic", "")).strip() for r in existing if r.get("Topic")]
+        + get_all_known_titles(history)
+    ))
+    preference_block = build_preference_prompt_block(history)
+    min_id_num = get_highest_topic_num(history, existing)
 
     proposals = propose_topics_with_gemini(
         rss_items,
-        existing_titles=existing_titles,
+        existing_titles=known_titles,
         count=target_count,
         focus=focus,
+        preference_block=preference_block,
     )
     added: list[dict[str, Any]] = []
     running = list(existing)
 
     for prop in proposals:
-        job_id = next_topic_id(running)
+        job_id = next_topic_id(running, min_num=min_id_num)
         sources_val = prop.get("sources", [])
         raw_urls = sources_val if isinstance(sources_val, list) else str(sources_val).splitlines()
         clean_urls: list[str] = []

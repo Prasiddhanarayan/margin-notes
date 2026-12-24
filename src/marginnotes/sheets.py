@@ -185,6 +185,118 @@ class ControlPanelClient:
             self._update_cells(TOPICS_TAB, cells)
         return True
 
+    def remove_topics_by_status(self, statuses: set[str] | list[str]) -> list[dict[str, Any]]:
+        """Remove Topics rows matching any status in `statuses`, compacting kept rows cleanly."""
+        target_statuses = {str(s).strip().lower() for s in statuses}
+        rows = self._get_all_values(TOPICS_TAB)
+        if not rows:
+            return []
+        headers = rows[0]
+        num_cols = len(headers)
+
+        kept_raw: list[list[Any]] = []
+        removed_records: list[dict[str, Any]] = []
+        last_non_empty_row = 1
+
+        for idx, row in enumerate(rows[1:], start=2):
+            rec: dict[str, Any] = {"_row": idx}
+            typed_row: list[Any] = []
+            for col_idx, header in enumerate(headers):
+                raw_val = row[col_idx] if col_idx < len(row) else ""
+                val = _to_bool(raw_val) if header in BOOLEAN_TOPIC_COLUMNS else raw_val
+                rec[header] = val
+                typed_row.append(val)
+
+            if not str(rec.get("ID", "")).strip() and not str(rec.get("Topic", "")).strip():
+                continue
+
+            last_non_empty_row = idx
+            status_val = str(rec.get("Status", "")).strip().lower()
+            is_approved_flag = bool(rec.get("Approve Newsletter") or rec.get("Approve Short"))
+            if status_val in target_statuses and not is_approved_flag:
+                removed_records.append(rec)
+            else:
+                kept_raw.append(typed_row)
+
+        if not removed_records:
+            return []
+
+        blank_row: list[Any] = [
+            False if header in BOOLEAN_TOPIC_COLUMNS else ""
+            for header in headers
+        ]
+
+        cells: list[gspread.Cell] = []
+        for offset, row_vals in enumerate(kept_raw):
+            row_num = 2 + offset
+            for col_idx in range(num_cols):
+                cells.append(gspread.Cell(row=row_num, col=col_idx + 1, value=row_vals[col_idx]))
+
+        for row_num in range(2 + len(kept_raw), last_non_empty_row + 1):
+            for col_idx in range(num_cols):
+                cells.append(gspread.Cell(row=row_num, col=col_idx + 1, value=blank_row[col_idx]))
+
+        if cells:
+            self._update_cells(TOPICS_TAB, cells)
+
+        return removed_records
+
+    def remove_topic(self, job_id: str) -> dict[str, Any] | None:
+        """Remove a single Topics row by job_id, compacting remaining rows upward."""
+        target = job_id.strip()
+        if not target:
+            return None
+        rows = self._get_all_values(TOPICS_TAB)
+        if not rows:
+            return None
+        headers = rows[0]
+        num_cols = len(headers)
+
+        kept_raw: list[list[Any]] = []
+        removed: dict[str, Any] | None = None
+        last_non_empty_row = 1
+
+        for idx, row in enumerate(rows[1:], start=2):
+            rec: dict[str, Any] = {"_row": idx}
+            typed_row: list[Any] = []
+            for col_idx, header in enumerate(headers):
+                raw_val = row[col_idx] if col_idx < len(row) else ""
+                val = _to_bool(raw_val) if header in BOOLEAN_TOPIC_COLUMNS else raw_val
+                rec[header] = val
+                typed_row.append(val)
+
+            if not str(rec.get("ID", "")).strip() and not str(rec.get("Topic", "")).strip():
+                continue
+
+            last_non_empty_row = idx
+            if str(rec.get("ID", "")).strip() == target and removed is None:
+                removed = rec
+            else:
+                kept_raw.append(typed_row)
+
+        if removed is None:
+            return None
+
+        blank_row: list[Any] = [
+            False if header in BOOLEAN_TOPIC_COLUMNS else ""
+            for header in headers
+        ]
+
+        cells: list[gspread.Cell] = []
+        for offset, row_vals in enumerate(kept_raw):
+            row_num = 2 + offset
+            for col_idx in range(num_cols):
+                cells.append(gspread.Cell(row=row_num, col=col_idx + 1, value=row_vals[col_idx]))
+
+        for row_num in range(2 + len(kept_raw), last_non_empty_row + 1):
+            for col_idx in range(num_cols):
+                cells.append(gspread.Cell(row=row_num, col=col_idx + 1, value=blank_row[col_idx]))
+
+        if cells:
+            self._update_cells(TOPICS_TAB, cells)
+
+        return removed
+
     # ------------------------------------------------------------------
     # Drafts tab
     # ------------------------------------------------------------------

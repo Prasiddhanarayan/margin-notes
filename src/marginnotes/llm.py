@@ -48,6 +48,7 @@ def generate_text(
     model: str | None = None,
     use_pro: bool = False,
     json_mode: bool = False,
+    response_schema: Any | None = None,
     temperature: float | None = None,
 ) -> LLMResult:
     """Invoke Gemini and return text + token usage metadata."""
@@ -65,8 +66,10 @@ def generate_text(
     from google.genai import types
 
     config_kwargs: dict[str, Any] = {"temperature": temp}
-    if json_mode:
+    if json_mode or response_schema is not None:
         config_kwargs["response_mime_type"] = "application/json"
+    if response_schema is not None:
+        config_kwargs["response_schema"] = response_schema
 
     fallback_model = gemini_cfg.get("fallback_model", "gemini-2.5-flash")
     candidate_models = [chosen_model]

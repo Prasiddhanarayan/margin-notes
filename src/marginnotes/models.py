@@ -66,8 +66,13 @@ class VisualSlot(BaseModel):
     slot_id: str
     kind: Literal["chart", "ai_image", "diagram", "photo"]
     caption: str
-    prompt_or_query: str
+    prompt_or_query: str = ""
     chart_spec: ChartSpec | None = None
+
+    @field_validator("prompt_or_query", mode="before")
+    @classmethod
+    def _coerce_prompt_or_query(cls, value: object) -> str:
+        return "" if value is None else str(value)
 
 
 class NewsletterDraft(BaseModel):

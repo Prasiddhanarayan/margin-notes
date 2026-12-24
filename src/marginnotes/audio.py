@@ -41,7 +41,31 @@ def _synthesize_edge_tts_scene(text: str, out_mp3: Path, voice: str) -> None:
         comm = edge_tts.Communicate(text=text, voice=voice)
         await comm.save(str(out_mp3))
 
-    asyncio.run(_run())
+    last_exc: Exception | None = None
+    for _ in range(2):
+        try:
+            asyncio.run(_run())
+            return
+        except Exception as exc:  # noqa: BLE001
+            last_exc = exc
+    if last_exc is not None:
+        raise last_exc
+
+
+def _synthesize_macos_say_scene(text: str, out_wav: Path) -> None:
+    """Offline macOS `say` fallback (Rishi en-IN if available) when edge-tts is unreachable."""
+    tmp_aiff = out_wav.with_suffix(".aiff")
+    # Try Rishi (Indian English) first, fall back to system default voice
+    for cmd in (
+        ["say", "-v", "Rishi", "-r", "168", "-o", str(tmp_aiff), text],
+        ["say", "-r", "168", "-o", str(tmp_aiff), text],
+    ):
+        proc = subprocess.run(cmd, capture_output=True)
+        if proc.returncode == 0 and tmp_aiff.exists():
+            _convert_to_wav(tmp_aiff, out_wav)
+            tmp_aiff.unlink(missing_ok=True)
+            return
+    raise RuntimeError("macOS `say` fallback failed to synthesize scene audio.")
 
 
 def _convert_to_wav(src_path: Path, dst_wav: Path, sample_rate: int = 44100) -> None:
@@ -359,9 +383,14 @@ def generate_audio(
                     shutil.copy2(ext_candidate, scene_wav)
                 else:
                     tmp_mp3 = audio_dir / f"scene_{scene.scene_id:02d}.mp3"
-                    _synthesize_edge_tts_scene(scene.narration, tmp_mp3, voice=voice_name)
-                    _convert_to_wav(tmp_mp3, scene_wav)
-                    tmp_mp3.unlink(missing_ok=True)
+                    try:
+                        _synthesize_edge_tts_scene(scene.narration, tmp_mp3, voice=voice_name)
+                        _convert_to_wav(tmp_mp3, scene_wav)
+                        tmp_mp3.unlink(missing_ok=True)
+                    except Exception:
+                        tmp_mp3.unlink(missing_ok=True)
+                        _synthesize_macos_say_scene(scene.narration, scene_wav)
+                        engine_used = "macos-say-fallback"
 
                 dur = probe_duration_sec(scene_wav)
                 wav_files.append(scene_wav)

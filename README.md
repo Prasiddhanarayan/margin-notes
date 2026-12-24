@@ -11,7 +11,7 @@
 
 ## How It Works (Plain English)
 
-1. **Discover or enter a topic:** Every morning, Margin Notes pulls free finance, tech, and economics RSS feeds and asks Gemini to pitch 5 sharp, mechanism-driven angles into your **Google Sheet Control Panel** (or you type your own idea in the local **Desktop Web App**).
+1. **Discover or enter an India-focused topic:** Every morning, Margin Notes pulls Indian news, opinion, policy, and economics RSS feeds (The Hindu, Indian Express, Livemint, Economic Times) and asks Gemini to pitch 5 sharp angles rooted in Indian society, economics, or politics — tracing each to its philosophical, psychological, and sociological origins, a global/historical parallel, and concrete suggestions for improvement (or you type your own idea in the local **Desktop Web App**).
 2. **Collect real evidence first:** Once you mark a topic `Selected`, the pipeline fetches the original source articles and Wikipedia background summaries, extracting atomic facts bound to exact URLs (`sources.json`) so the AI never hallucinates numbers.
 3. **Draft both formats from one truth:** Gemini writes the 1,000–1,500 word English newsletter (`article.md`) with visual slots, condenses it into a strict 60–90s YouTube Short script (`short.json`), and runs an automated claim-by-claim fact-check (`factcheck_report.md`).
 4. **Gate 1 — Review & iterate freely:** You inspect both drafts in the Desktop Web App or Google Sheet, leave feedback, and trigger **Revise Newsletter** and/or **Revise Short** independently until you give the **Gate 1 Go-Ahead (`Draft Approved`)**.

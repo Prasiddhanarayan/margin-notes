@@ -22,9 +22,9 @@
   - **Mastering:** Royalty-free music (`-20 dB`) + CC0 sound effects (`-14 dB`), normalized to `-14 LUFS`.
 
 ## 2. Editorial Rules
-- **Theory lens & steelmanning:** Anchor commentary in structured frameworks (incentives, unit economics, coordination failures, game theory, institutions, psychology, philosophy) and steelman competing views before critiquing.
-- **Epistemic honesty:** Distinguish verified facts, reported estimates, and open hypotheses; preserve inline citations.
-- **Freedom Filter:** Avoid dogmatic preaching, sensationalist framing, or unverified claims; preserve nuance so readers think for themselves.
+- **India-focused lens & 5-part arc:** Pick up an event, news story, or trend relevant to **India** (Indian society, economics, politics, institutions, or culture); **analyse** what is happening (steelmanning competing views before critiquing); trace its **philosophical, psychological, and sociological origins**; provide a grounded **parallel example from elsewhere** (another country or historical era); and offer concrete, trade-off-aware **suggestions for improvement**.
+- **Epistemic honesty:** Distinguish verified facts, reported estimates, and open hypotheses; preserve inline citations and never invent statistics or URLs.
+- **Freedom Filter:** Avoid dogmatic preaching, partisan outrage, sensationalist framing, or unverified claims; preserve nuance so readers think for themselves.
 - **Runtime:** Shorts strictly target **60–90 seconds** (automated QA enforces `55–90s`).
 - **Language:** Both the **Newsletter (1,000–1,500 words)** and the **YouTube Short (60–90s narration & captions)** are in **English**, delivered in your personal voice and tone.
 

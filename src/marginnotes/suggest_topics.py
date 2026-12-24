@@ -98,7 +98,7 @@ def propose_topics_with_gemini(
     )
     existing_blob = "\n".join(f"- {t}" for t in (existing_titles or [])) or "(none)"
 
-    prompt = f"""You are the editorial strategist for Margin Notes (English newsletter + 60-90s English YouTube Shorts).
+    prompt = f"""You are the editorial strategist for Margin Notes (English newsletter + 60-90s English YouTube Shorts focused on India).
 Follow this Style Guide strictly:
 {style_guide}
 
@@ -108,11 +108,17 @@ Existing topics already covered (do NOT duplicate):
 Recent RSS items:
 {headlines_blob}
 
-Pick exactly {count} non-duplicate, high-signal topic ideas that connect a concrete current story to an underlying framework (incentives, unit economics, coordination failures, game theory, institutions, psychology, or philosophy).
+Pick exactly {count} non-duplicate, high-signal topic ideas rooted in **India** (Indian society, economics, politics, governance, institutions, urban life, or public culture).
+Skip non-India stories unless they have a major direct impact on India.
+Each idea must support our 5-part Margin Notes arc:
+1. A concrete Indian event, policy, economic shift, or societal trend from the RSS items above.
+2. Deep philosophical, psychological, and sociological origins explaining *why* it happens.
+3. A compelling parallel example from another country or historical era.
+4. Constructive, mechanism-aware suggestions for improvement.
 
 Return ONLY a JSON array of {count} objects with exact keys:
-- "topic": concise headline (<= 14 words)
-- "angle": 1-2 sentence sharp thesis & theory lens
+- "topic": concise India-relevant headline (<= 14 words)
+- "angle": 2-sentence editorial pitch naming (a) the analytical thesis & philosophical/psychological/sociological root, (b) a promising global/historical parallel, and (c) the direction for improvement
 - "sources": array of 1-3 exact source URLs from the RSS items above
 """
     result = generate_text(prompt, json_mode=True)
@@ -145,10 +151,13 @@ def suggest_and_push(
     for prop in proposals:
         job_id = next_topic_id(running)
         sources_val = prop.get("sources", [])
-        if isinstance(sources_val, list):
-            sources_str = "\n".join(str(u).strip() for u in sources_val if str(u).strip())
-        else:
-            sources_str = str(sources_val).strip()
+        raw_urls = sources_val if isinstance(sources_val, list) else str(sources_val).splitlines()
+        clean_urls: list[str] = []
+        for u in raw_urls:
+            token = str(u).strip().split()[0] if str(u).strip() else ""
+            if token.startswith(("http://", "https://")):
+                clean_urls.append(token)
+        sources_str = "\n".join(clean_urls)
 
         record = {
             "ID": job_id,

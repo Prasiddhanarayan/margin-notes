@@ -46,7 +46,13 @@ def draft_short(
     prompt = f"""{editorial_rules}
 
 TASK: Condense the English newsletter below into a crisp **60–90 second English YouTube Short** (155–215 spoken English words total across 6–8 scenes).
-- Single source of truth: ONLY use facts, numbers, and thesis from the article below.
+- Single source of truth: ONLY use facts, numbers, parallels, and thesis from the article below.
+- Follow the exact 5-beat Margin Notes arc across the scenes:
+  1. **Scene 1 (Hook):** The Indian event/news + surprising thesis.
+  2. **Scenes 2–3 (Analysis & Steelman):** What is really happening and the strongest opposing view.
+  3. **Scenes 4–5 (Deep Origins):** The philosophical, psychological, or sociological root cause behind it.
+  4. **Scene 6 (Parallel from Elsewhere):** The grounded parallel example from another country or history.
+  5. **Scenes 7–8 (Suggestions & CTA):** Concrete suggestion(s) for improvement + pointer to the full newsletter.
 - Mark 2 scenes (20–30% of runtime) as `"visual_type": "ai_animated"` for showcase cloud I2V animation.
 - Mark 1 scene as `"visual_type": "chart"` if the article contains numeric comparison data.
 - Keep `on_screen_text` <= 7 words per scene.

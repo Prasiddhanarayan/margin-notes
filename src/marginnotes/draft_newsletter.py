@@ -70,7 +70,14 @@ def draft_newsletter(
     prompt = f"""{editorial_rules}
 
 TASK: Write a 1,000–1,500 word English newsletter issue for Margin Notes based ONLY on the verified evidence pack below.
-Include 2–4 rich visual slots (at least 1 chart if numeric data exists, plus AI illustration, diagram, or attributed photo) embedded as HTML comments `<!-- VISUAL:slot_1 -->`, `<!-- VISUAL:slot_2 -->`, etc., inside `markdown_body`.
+Structure `markdown_body` clearly across all 5 required sections (with engaging `##` headings):
+1. **The Indian Event & Sharp Thesis:** Ground the reader in what happened in India and open with a falsifiable thesis.
+2. **Analysis & Steelmanning:** Break down the economic, political, or social mechanics — and steelman the strongest opposing view fairly before critiquing it.
+3. **Philosophical, Psychological & Sociological Origins:** Trace the phenomenon back to its deeper human roots across philosophy, psychology, and sociology.
+4. **A Parallel from Elsewhere:** Bring in a grounded parallel example from another country, society, or historical period (`parallel_examples` / `parallel_sources` in the evidence pack) — showing what rhymes and where India differs. Do NOT invent dates or statistics not present in the evidence pack.
+5. **Suggestions for Improvement:** Offer 2–4 concrete, realistic, trade-off-aware suggestions for improvement (policy design, institutional incentives, or civic habits) using the Freedom Filter (non-preachy).
+
+Include 2–4 rich visual slots (at least 1 chart if numeric data exists, plus a diagram mapping root causes or India-vs-parallel comparison, AI editorial illustration, or attributed photo) embedded as HTML comments `<!-- VISUAL:slot_1 -->`, `<!-- VISUAL:slot_2 -->`, etc., inside `markdown_body`.
 
 TOPIC: {job_data.get('topic', '')}
 ANGLE: {job_data.get('angle', '')}
@@ -84,7 +91,7 @@ Return ONLY valid JSON matching this schema:
   "title": "Sharp editorial headline",
   "subtitle": "1-sentence dek",
   "thesis": "Single falsifiable thesis statement",
-  "markdown_body": "Full 1,000-1,500 word English Markdown article with inline [source](url) links and <!-- VISUAL:slot_1 --> markers",
+  "markdown_body": "Full 1,000-1,500 word English Markdown article following the 5-part arc with inline [source](url) links and <!-- VISUAL:slot_1 --> markers",
   "takeaways": ["Bullet 1", "Bullet 2", "Bullet 3"],
   "visual_slots": [
     {{

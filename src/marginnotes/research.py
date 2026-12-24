@@ -113,12 +113,12 @@ def extract_evidence_with_gemini(
         for s in usable
     ) or "(No live source text retrieved; mark open hypotheses explicitly.)"
 
-    prompt = f"""You are a rigorous research analyst for Margin Notes.
+    prompt = f"""You are a rigorous research analyst for Margin Notes, an India-focused publication that analyzes Indian society, economics, politics, and public events by tracing their philosophical, psychological, and sociological origins, drawing a parallel example from elsewhere in the world/history, and proposing grounded improvements.
 Topic: {topic}
 Editorial Angle: {angle}
 
-Below are primary source excerpts. Extract ONLY claims supported by these excerpts.
-Every fact MUST include the exact source_url from the excerpts below. Do NOT invent URLs or numbers.
+Below are primary source excerpts. Extract ONLY factual claims supported by these excerpts.
+Every fact in `key_facts` MUST include the exact source_url from the excerpts below. Do NOT invent URLs, statistics, or dates.
 
 {sources_blob}
 
@@ -126,7 +126,7 @@ Return ONLY valid JSON with this exact schema:
 {{
   "topic": "{topic}",
   "angle": "{angle}",
-  "thesis_candidates": ["string"],
+  "thesis_candidates": ["falsifiable thesis connecting the Indian event to deeper human/institutional origins"],
   "key_facts": [
     {{
       "claim": "atomic factual statement",
@@ -136,7 +136,22 @@ Return ONLY valid JSON with this exact schema:
       "confidence": "verified_fact | reported_estimate | open_hypothesis"
     }}
   ],
-  "mechanisms": ["underlying incentive/economic/institutional/psychological mechanism"],
+  "mechanisms": ["underlying economic/institutional/political incentive mechanism"],
+  "deep_origins": {{
+    "philosophical": ["philosophical root or ethical tension (e.g. social contract, liberty vs order, dharma/duty vs rights)"],
+    "psychological": ["psychological driver (e.g. status anxiety, loss aversion, ingroup bias, revealed preferences)"],
+    "sociological": ["sociological structure (e.g. social norms, trust/social capital, collective action, institutional path dependence)"]
+  }},
+  "parallel_examples": [
+    {{
+      "context": "Specific country, society, or historical case outside India facing the same underlying pattern (qualitative unless verified in excerpts; do NOT invent numbers)",
+      "similarity": "How the underlying human/institutional mechanism rhymes with India",
+      "difference": "Key contextual difference in India",
+      "wikipedia_query": "Short 2-5 word Wikipedia search term to fetch verified background on this parallel (e.g. 'Singapore public housing HDB')",
+      "source_url": ""
+    }}
+  ],
+  "improvement_suggestions": ["concrete, mechanism-aware suggestion for improvement with honest trade-offs"],
   "counter_arguments": ["strongest steelman counter-argument"],
   "chart_data_ideas": [
     {{
@@ -152,9 +167,24 @@ Return ONLY valid JSON with this exact schema:
 """
     res = generate_text(prompt, json_mode=True)
     brief = res.as_json()
+
+    # Fetch 1 verified Wikipedia summary for the top parallel example so writers have a citable source
+    parallel_sources: list[dict[str, Any]] = []
+    parallels = brief.get("parallel_examples")
+    if isinstance(parallels, list):
+        for p in parallels[:1]:
+            if isinstance(p, dict) and p.get("wikipedia_query"):
+                wiki_hits = fetch_wikipedia_summaries(str(p["wikipedia_query"]), limit=1)
+                if wiki_hits:
+                    hit = wiki_hits[0]
+                    p["source_url"] = hit["url"]
+                    parallel_sources.append(hit)
+
+    brief["parallel_sources"] = parallel_sources
+    all_raw = list(fetched_sources) + parallel_sources
     brief["raw_sources"] = [
         {"url": s["url"], "title": s["title"], "status": s["status"], "source_type": s["source_type"]}
-        for s in fetched_sources
+        for s in all_raw
     ]
     return brief
 

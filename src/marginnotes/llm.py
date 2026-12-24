@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from dataclasses import dataclass
 from typing import Any
 
@@ -67,18 +68,45 @@ def generate_text(
     if json_mode:
         config_kwargs["response_mime_type"] = "application/json"
 
-    resp = client.models.generate_content(
-        model=chosen_model,
-        contents=prompt,
-        config=types.GenerateContentConfig(**config_kwargs),
-    )
+    fallback_model = gemini_cfg.get("fallback_model", "gemini-2.5-flash")
+    candidate_models = [chosen_model]
+    if fallback_model and fallback_model != chosen_model:
+        candidate_models.append(fallback_model)
+
+    last_exc: Exception | None = None
+    resp = None
+    used_model = chosen_model
+    for cand in candidate_models:
+        for attempt in range(3):
+            try:
+                resp = client.models.generate_content(
+                    model=cand,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(**config_kwargs),
+                )
+                used_model = cand
+                break
+            except Exception as exc:  # noqa: BLE001
+                last_exc = exc
+                msg = str(exc).upper()
+                is_transient = any(code in msg for code in ("503", "429", "UNAVAILABLE", "OVERLOADED", "RESOURCE_EXHAUSTED"))
+                if not is_transient:
+                    raise
+                if attempt < 2:
+                    time.sleep(2 * (attempt + 1))
+        if resp is not None:
+            break
+
+    if resp is None:
+        assert last_exc is not None
+        raise last_exc
 
     usage = getattr(resp, "usage_metadata", None)
     prompt_tokens = int(getattr(usage, "prompt_token_count", 0) or 0)
     completion_tokens = int(getattr(usage, "candidates_token_count", 0) or 0)
     return LLMResult(
         text=(resp.text or "").strip(),
-        model=chosen_model,
+        model=used_model,
         prompt_tokens=prompt_tokens,
         completion_tokens=completion_tokens,
     )

@@ -41,12 +41,23 @@ class ChartSpec(BaseModel):
         return self
 
 
+class ParallelExample(BaseModel):
+    context: str
+    similarity: str = ""
+    difference: str = ""
+    wikipedia_query: str = ""
+    source_url: str = ""
+
+
 class ResearchBrief(BaseModel):
     topic: str
     angle: str = ""
     thesis_candidates: list[str] = Field(default_factory=list)
     key_facts: list[ResearchFact] = Field(default_factory=list)
     mechanisms: list[str] = Field(default_factory=list)
+    deep_origins: dict[str, list[str]] = Field(default_factory=dict)
+    parallel_examples: list[ParallelExample] = Field(default_factory=list)
+    improvement_suggestions: list[str] = Field(default_factory=list)
     counter_arguments: list[str] = Field(default_factory=list)
     chart_data_ideas: list[ChartSpec] = Field(default_factory=list)
 

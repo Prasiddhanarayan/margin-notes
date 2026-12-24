@@ -82,7 +82,7 @@ def build_youtube_payload(
         "snippet": {
             "title": title[:100],
             "description": "\n".join(desc_lines).strip(),
-            "tags": ["Margin Notes", "Shorts", "Economics", "Analysis"],
+            "tags": ["Margin Notes", "India", "Indian Society", "Philosophy", "Psychology", "Sociology", "Economics", "Shorts"],
             "categoryId": "27",  # Education
         },
         "status": {

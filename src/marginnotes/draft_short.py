@@ -56,6 +56,7 @@ TASK: Condense the English newsletter below into a crisp **60–90 second Englis
 - Mark 2 scenes (20–30% of runtime) as `"visual_type": "ai_animated"` for showcase cloud I2V animation.
 - Mark 1 scene as `"visual_type": "chart"` if the article contains numeric comparison data.
 - Keep `on_screen_text` <= 7 words per scene.
+- For `visual_prompt` on `photo` / `ai_image` / `ai_animated` scenes, write **concrete, literal real-world subjects & places** (e.g., `"New Delhi railway station crowd India"`, `"Delhi Metro platform commuters"`, `"19th century London crowded street"`, `"Indian public park pedestrian plaza"`) — NEVER vague style buzzwords (`stunning`, `split`, `sepia tone`, `well-designed`, `classical library`, `branding overlay`).
 - Natural conversational English spoken in the author's voice.
 {feedback_section}
 NEWSLETTER (article.md):

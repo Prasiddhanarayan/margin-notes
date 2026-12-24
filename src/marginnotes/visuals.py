@@ -35,8 +35,18 @@ STOPWORDS = {
     "vertical", "horizontal", "9:16", "16:9", "cinematic", "shot", "image", "photo", "style",
     "high", "contrast", "editorial", "illustration", "conceptual", "visual", "showing", "smooth",
     "camera", "pan", "photorealistic", "modern", "minimalist", "clean", "magazine", "art", "moody",
-    "natural", "lighting", "warm", "tones", "bright", "daylight", "rendering", "abstract", "animation",
-    "motion", "graphics", "representing", "corporate", "overlay", "subtle", "slow", "effect",
+    "natural", "lighting", "warm", "tones", "tone", "bright", "daylight", "rendering", "abstract",
+    "animation", "motion", "graphics", "graphic", "representing", "corporate", "overlay", "subtle",
+    "slow", "effect", "stunning", "split", "cozy", "immaculate", "classical", "vintage", "archival",
+    "sepia", "well", "designed", "glowing", "portrait", "architectural", "branding", "publication",
+    "button", "call", "action", "top", "below", "above", "left", "right", "into", "around", "looking",
+    "thoughtful", "bustling", "chaotic", "crowded", "creating", "illustrating", "early", "setting",
+    "video", "quality", "lines", "network", "wide", "angle", "close", "dramatic",
+}
+
+OFFTOPIC_FILENAME_TOKENS = {
+    "galaxy", "nebula", "guitar", "mohn", "poppy", "butterfly", "mushroom",
+    "frontispiece", "coat_of_arms", "flag_of", "icon", "diagram_of",
 }
 
 
@@ -357,7 +367,17 @@ def fetch_wikimedia_photo(
         except Exception:
             continue
 
-        for page in pages.values():
+        q_tokens = {t.lower() for t in re.findall(r"[a-zA-Z0-9]+", q) if len(t) > 2}
+        # Rank candidate pages so filenames that share concrete query tokens come first
+        ranked_pages = sorted(
+            pages.values(),
+            key=lambda p: sum(1 for tok in q_tokens if tok in str(p.get("title", "")).lower()),
+            reverse=True,
+        )
+        for page in ranked_pages:
+            title_low = str(page.get("title", "")).lower()
+            if any(bad in title_low and bad not in q_tokens for bad in OFFTOPIC_FILENAME_TOKENS):
+                continue
             infos = page.get("imageinfo", [])
             if not infos:
                 continue

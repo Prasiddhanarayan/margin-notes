@@ -70,14 +70,14 @@ def draft_newsletter(
     prompt = f"""{editorial_rules}
 
 TASK: Write a 1,000–1,500 word English newsletter issue for Margin Notes based ONLY on the verified evidence pack below.
-Structure `markdown_body` clearly across all 5 required sections (with engaging `##` headings):
-1. **The Indian Event & Sharp Thesis:** Ground the reader in what happened in India and open with a falsifiable thesis.
-2. **Analysis & Steelmanning:** Break down the economic, political, or social mechanics — and steelman the strongest opposing view fairly before critiquing it.
-3. **Philosophical, Psychological & Sociological Origins:** Trace the phenomenon back to its deeper human roots across philosophy, psychology, and sociology.
-4. **A Parallel from Elsewhere:** Bring in a grounded parallel example from another country, society, or historical period (`parallel_examples` / `parallel_sources` in the evidence pack) — showing what rhymes and where India differs. Do NOT invent dates or statistics not present in the evidence pack.
-5. **Suggestions for Improvement:** Offer 2–4 concrete, realistic, trade-off-aware suggestions for improvement (policy design, institutional incentives, or civic habits) using the Freedom Filter (non-preachy).
+Organize `markdown_body` organically across our 5 narrative beats — using **original, mature, magazine-grade `##` section titles** (NEVER copy template labels like "The Indian Event & Sharp Thesis", "Analysis & Steelmanning", "Deep Origins", "A Parallel from Elsewhere", or "Constructive Suggestions for Improvement", and NEVER write childish meta-narration like "Our thesis is precise" or "However, we must steelman"):
+1. Ground the reader in the specific Indian event/phenomenon and establish a sharp, falsifiable thesis.
+2. Dissect the economic, political, or social mechanics — presenting the strongest opposing case charitably before critiquing it.
+3. Trace the phenomenon to its deeper philosophical, psychological, and sociological roots.
+4. Draw a grounded parallel from another country, society, or historical era (`parallel_examples` / `parallel_sources` in the evidence pack) — showing what rhymes and where India differs. Never invent dates or statistics not in the evidence pack.
+5. Close with 2–4 concrete, realistic, trade-off-aware institutional, policy, or civic improvements under the Freedom Filter.
 
-Include 2–4 rich visual slots (at least 1 chart if numeric data exists, plus a diagram mapping root causes or India-vs-parallel comparison, AI editorial illustration, or attributed photo) embedded as HTML comments `<!-- VISUAL:slot_1 -->`, `<!-- VISUAL:slot_2 -->`, etc., inside `markdown_body`.
+Include 2–3 rich visual slots embedded as HTML comments `<!-- VISUAL:slot_1 -->`, `<!-- VISUAL:slot_2 -->`, etc., inside `markdown_body`. ONLY use `kind: "chart"` if exact numeric data points literally exist in `sources.json` (never invent index scores like 90/45/15); otherwise use `kind: "photo"` (with literal concrete Wikimedia search keywords in `prompt_or_query`, e.g. `"New Delhi Metro station commuters India"`) or `kind: "diagram"`.
 
 TOPIC: {job_data.get('topic', '')}
 ANGLE: {job_data.get('angle', '')}

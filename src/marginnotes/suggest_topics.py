@@ -1,7 +1,8 @@
-"""RSS topic ingestion and Gemini theory-lens topic suggester (Steps 1.18-1.19)."""
+"""RSS topic ingestion and Gemini India-focused multi-domain topic suggester (Steps 1.18-1.19)."""
 
 from __future__ import annotations
 
+from concurrent.futures import ThreadPoolExecutor
 import re
 from typing import Any
 
@@ -12,62 +13,82 @@ from marginnotes.config import REPO_ROOT, load_config
 from marginnotes.llm import generate_text
 from marginnotes.sheets import ControlPanelClient
 
-DEFAULT_TIMEOUT = 10
+DEFAULT_TIMEOUT = 8
 USER_AGENT = "MarginNotesBot/0.1 (+https://github.com/Prasiddhanarayan/margin-notes)"
+
+
+def _fetch_single_feed(
+    feed_info: dict[str, str],
+    max_per_feed: int,
+    timeout: int,
+) -> list[dict[str, str]]:
+    url = feed_info.get("url", "").strip()
+    source_name = feed_info.get("name", url)
+    if not url:
+        return []
+    try:
+        resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
+        resp.raise_for_status()
+        parsed = feedparser.parse(resp.content)
+    except Exception:
+        return []
+
+    rows: list[dict[str, str]] = []
+    for entry in parsed.entries:
+        link = str(entry.get("link", "")).strip()
+        title = str(entry.get("title", "")).strip()
+        if not link or not title:
+            continue
+        raw_summary = str(entry.get("summary", entry.get("description", "")))
+        clean_summary = re.sub(r"<[^>]+>", " ", raw_summary)
+        clean_summary = re.sub(r"\s+", " ", clean_summary).strip()[:300]
+        rows.append(
+            {
+                "source": source_name,
+                "title": title,
+                "url": link,
+                "summary": clean_summary,
+            }
+        )
+        if len(rows) >= max_per_feed:
+            break
+    return rows
 
 
 def fetch_rss_items(
     feeds: list[dict[str, str]] | None = None,
-    max_per_feed: int = 8,
+    max_per_feed: int | None = None,
     timeout: int = DEFAULT_TIMEOUT,
 ) -> list[dict[str, str]]:
-    """Fetch recent headlines, summaries, and URLs from configured RSS feeds."""
+    """Fetch recent headlines concurrently across all feeds and round-robin interleave for breadth."""
     cfg = load_config()
     feed_list = feeds if feeds is not None else cfg.get("feeds", [])
+    per_feed = max_per_feed if max_per_feed is not None else int(cfg.get("topics", {}).get("max_per_feed", 6))
 
+    if not feed_list:
+        return []
+
+    with ThreadPoolExecutor(max_workers=min(8, len(feed_list))) as pool:
+        buckets = list(pool.map(lambda fi: _fetch_single_feed(fi, per_feed, timeout), feed_list))
+
+    # Round-robin interleave across feeds so every beat (law, cities, education, culture, startups, etc.)
+    # appears near the top rather than being crowded out by the first few feeds.
     items: list[dict[str, str]] = []
     seen_urls: set[str] = set()
     seen_titles: set[str] = set()
+    max_len = max((len(b) for b in buckets), default=0)
 
-    for feed_info in feed_list:
-        url = feed_info.get("url", "").strip()
-        source_name = feed_info.get("name", url)
-        if not url:
-            continue
-        try:
-            resp = requests.get(url, headers={"User-Agent": USER_AGENT}, timeout=timeout)
-            resp.raise_for_status()
-            parsed = feedparser.parse(resp.content)
-        except Exception:
-            continue
-
-        count = 0
-        for entry in parsed.entries:
-            link = str(entry.get("link", "")).strip()
-            title = str(entry.get("title", "")).strip()
-            if not link or not title:
+    for idx in range(max_len):
+        for bucket in buckets:
+            if idx >= len(bucket):
                 continue
-            norm_title = re.sub(r"\W+", " ", title.lower()).strip()
-            if link in seen_urls or norm_title in seen_titles:
+            item = bucket[idx]
+            norm_title = re.sub(r"\W+", " ", item["title"].lower()).strip()
+            if item["url"] in seen_urls or norm_title in seen_titles:
                 continue
-            seen_urls.add(link)
+            seen_urls.add(item["url"])
             seen_titles.add(norm_title)
-
-            raw_summary = str(entry.get("summary", entry.get("description", "")))
-            clean_summary = re.sub(r"<[^>]+>", " ", raw_summary)
-            clean_summary = re.sub(r"\s+", " ", clean_summary).strip()[:400]
-
-            items.append(
-                {
-                    "source": source_name,
-                    "title": title,
-                    "url": link,
-                    "summary": clean_summary,
-                }
-            )
-            count += 1
-            if count >= max_per_feed:
-                break
+            items.append(item)
 
     return items
 
@@ -86,17 +107,29 @@ def next_topic_id(existing_topics: list[dict[str, Any]], prefix: str = "MN") -> 
 def propose_topics_with_gemini(
     rss_items: list[dict[str, str]],
     existing_titles: list[str] | None = None,
-    count: int = 5,
+    count: int = 12,
+    focus: str = "",
 ) -> list[dict[str, Any]]:
-    """Ask Gemini to turn raw RSS items into sharp theory-lens Margin Notes topics."""
+    """Ask Gemini to turn raw RSS items into a broad, diverse menu of India-focused Margin Notes topics."""
     style_path = REPO_ROOT / "docs" / "STYLE_GUIDE.md"
     style_guide = style_path.read_text(encoding="utf-8") if style_path.exists() else ""
 
     headlines_blob = "\n".join(
         f"- [{item['source']}] {item['title']} | {item['url']} | {item['summary']}"
-        for item in rss_items[:45]
+        for item in rss_items[:110]
     )
     existing_blob = "\n".join(f"- {t}" for t in (existing_titles or [])) or "(none)"
+
+    focus_instruction = (
+        f"SPECIAL FOCUS REQUESTED BY AUTHOR: Prioritize topics related to '{focus.strip()}' within India while keeping distinct angles."
+        if focus.strip()
+        else (
+            "BROAD DOMAIN DIVERSITY REQUIREMENT: Spread the suggestions across as many DISTINCT Indian domains as possible "
+            "(e.g., Society & Culture, Economics & Household Finance, Politics & Governance, Education & Youth, "
+            "Urban Life & Infrastructure, Startups & Work/Tech, Law & Institutions, Environment & Climate, "
+            "Cinema/Media & Public Psychology, Sports & Society). Do NOT cluster multiple picks on the same narrow news event."
+        )
+    )
 
     prompt = f"""You are the editorial strategist for Margin Notes (English newsletter + 60-90s English YouTube Shorts focused on India).
 Follow this Style Guide strictly:
@@ -105,21 +138,24 @@ Follow this Style Guide strictly:
 Existing topics already covered (do NOT duplicate):
 {existing_blob}
 
-Recent RSS items:
+Recent RSS items (interleaved across 20+ Indian feeds spanning politics, economy, society, cities, education, startups, law, environment, culture, and sports):
 {headlines_blob}
 
-Pick exactly {count} non-duplicate, high-signal topic ideas rooted in **India** (Indian society, economics, politics, governance, institutions, urban life, or public culture).
+Pick exactly {count} non-duplicate, high-signal topic ideas rooted in **India** (Indian society, economics, politics, governance, institutions, cities, education, culture, startups, law, environment, cinema, or sports).
 Skip non-India stories unless they have a major direct impact on India.
+{focus_instruction}
+
 Each idea must support our 5-part Margin Notes arc:
-1. A concrete Indian event, policy, economic shift, or societal trend from the RSS items above.
+1. A concrete Indian event, policy, economic shift, or societal phenomenon from the RSS items above.
 2. Deep philosophical, psychological, and sociological origins explaining *why* it happens.
-3. A compelling parallel example from another country or historical era.
+3. A compelling parallel example from another country, society, or historical era.
 4. Constructive, mechanism-aware suggestions for improvement.
 
 Return ONLY a JSON array of {count} objects with exact keys:
+- "category": short 1-3 word domain label (e.g. "Society & Culture", "Education & Youth", "Urban India", "Economics", "Politics & Law", "Environment", "Tech & Work", "Sports & Society", "Cinema & Media")
 - "topic": concise India-relevant headline (<= 14 words)
 - "angle": 2-sentence editorial pitch naming (a) the analytical thesis & philosophical/psychological/sociological root, (b) a promising global/historical parallel, and (c) the direction for improvement
-- "sources": array of 1-3 exact source URLs from the RSS items above
+- "sources": array of 1-3 exact source URLs copied verbatim from the RSS items above (no trailing words)
 """
     result = generate_text(prompt, json_mode=True)
     data = result.as_json()
@@ -132,10 +168,14 @@ Return ONLY a JSON array of {count} objects with exact keys:
 
 def suggest_and_push(
     client: ControlPanelClient | None = None,
-    count: int = 5,
+    count: int | None = None,
+    focus: str = "",
     dry_run: bool = False,
 ) -> list[dict[str, Any]]:
-    """Fetch RSS feeds, generate 5 theory-lens topics, and append to Topics tab."""
+    """Fetch RSS feeds, generate diverse India-focused topics, and append to Topics tab."""
+    cfg = load_config()
+    target_count = count if count is not None else int(cfg.get("topics", {}).get("default_count", 12))
+
     rss_items = fetch_rss_items()
     if not rss_items:
         raise RuntimeError("No RSS items could be fetched. Check internet connectivity or feeds in config.yaml.")
@@ -144,7 +184,12 @@ def suggest_and_push(
     existing = sheet_client.get_topics() if sheet_client else []
     existing_titles = [str(r.get("Topic", "")) for r in existing if r.get("Topic")]
 
-    proposals = propose_topics_with_gemini(rss_items, existing_titles=existing_titles, count=count)
+    proposals = propose_topics_with_gemini(
+        rss_items,
+        existing_titles=existing_titles,
+        count=target_count,
+        focus=focus,
+    )
     added: list[dict[str, Any]] = []
     running = list(existing)
 
@@ -159,10 +204,14 @@ def suggest_and_push(
                 clean_urls.append(token)
         sources_str = "\n".join(clean_urls)
 
+        category = str(prop.get("category", "")).strip()
+        raw_angle = str(prop.get("angle", "")).strip()
+        angle_str = f"[{category}] {raw_angle}" if category and not raw_angle.startswith("[") else raw_angle
+
         record = {
             "ID": job_id,
             "Topic": str(prop.get("topic", "")).strip(),
-            "Angle": str(prop.get("angle", "")).strip(),
+            "Angle": angle_str,
             "Sources": sources_str,
             "Status": "Suggested",
         }

@@ -66,7 +66,12 @@ brand:
   font_sans: "Inter"
   font_serif: "Georgia"
 
+topics:
+  default_count: 12
+  max_per_feed: 6
+
 feeds:
+  # Politics, National, Governance & Policy
   - name: "The Hindu - National"
     url: "https://www.thehindu.com/news/national/feeder/default.rss"
   - name: "The Hindu - Opinion"
@@ -77,14 +82,41 @@ feeds:
     url: "https://indianexpress.com/section/opinion/feed/"
   - name: "Indian Express - India"
     url: "https://indianexpress.com/section/india/feed/"
+  # Economics, Business, Startups & Household Finance
   - name: "Livemint - Opinion"
     url: "https://www.livemint.com/rss/opinion"
   - name: "Livemint - Economy"
     url: "https://www.livemint.com/rss/economy"
+  - name: "Livemint - Money"
+    url: "https://www.livemint.com/rss/money"
   - name: "Economic Times - Economy"
     url: "https://economictimes.indiatimes.com/news/economy/rssfeeds/1373380680.cms"
   - name: "Finshots"
     url: "https://finshots.in/archive/rss/"
+  - name: "The Ken"
+    url: "https://the-ken.com/feed/"
+  - name: "Inc42 - Indian Startups"
+    url: "https://inc42.com/feed/"
+  # Society, Education, Cities, Culture, Cinema & Sports
+  - name: "The Hindu - Education"
+    url: "https://www.thehindu.com/education/feeder/default.rss"
+  - name: "Indian Express - Education"
+    url: "https://indianexpress.com/section/education/feed/"
+  - name: "Indian Express - Cities"
+    url: "https://indianexpress.com/section/cities/feed/"
+  - name: "The Hindu - Society & Life"
+    url: "https://www.thehindu.com/life-and-style/feeder/default.rss"
+  - name: "Indian Express - Entertainment"
+    url: "https://indianexpress.com/section/entertainment/feed/"
+  - name: "Indian Express - Sports"
+    url: "https://indianexpress.com/section/sports/feed/"
+  # Law, Judiciary, Environment & Sci-Tech
+  - name: "Bar & Bench - Law"
+    url: "https://www.barandbench.com/feed"
+  - name: "Mongabay India - Environment"
+    url: "https://india.mongabay.com/feed/"
+  - name: "The Hindu - Sci-Tech"
+    url: "https://www.thehindu.com/sci-tech/feeder/default.rss"
 
 sheets:
   tabs:

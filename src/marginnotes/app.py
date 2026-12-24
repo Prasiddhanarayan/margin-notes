@@ -37,6 +37,11 @@ from marginnotes.visuals import build_job_visuals
 app = FastAPI(title="Margin Notes Desktop Control App", version="0.1.0")
 
 
+class SuggestTopicsRequest(BaseModel):
+    count: int = 12
+    focus: str = ""
+
+
 class CustomTopicRequest(BaseModel):
     topic: str
     angle: str = ""
@@ -83,10 +88,12 @@ def list_topics() -> dict[str, Any]:
 
 
 @app.post("/api/topics/suggest")
-def api_suggest_topics() -> dict[str, Any]:
+def api_suggest_topics(req: SuggestTopicsRequest | None = None) -> dict[str, Any]:
     client = _get_client()
+    count = max(1, min(25, req.count if req else 12))
+    focus = req.focus.strip() if req else ""
     try:
-        added = suggest_and_push(client=client, count=5)
+        added = suggest_and_push(client=client, count=count, focus=focus)
         return {"added": added}
     except Exception as exc:
         raise HTTPException(status_code=500, detail=str(exc)) from exc
@@ -265,7 +272,17 @@ DASHBOARD_HTML = """<!doctype html>
 <body>
 <header>
   <div><strong>Margin Notes</strong> · Local Desktop Control App</div>
-  <div><button class="accent" onclick="suggestTopics()">+ Suggest 5 Topics</button><button class="outline" onclick="refreshAll()">Refresh</button></div>
+  <div style="display:flex;gap:8px;align-items:center">
+    <input id="suggestFocus" placeholder="Optional theme (blank = broad mix)" style="width:240px;margin:0;padding:7px 10px" />
+    <select id="suggestCount" style="padding:8px 10px;border-radius:8px;border:1px solid #374151;background:#111827;color:#fff;font:inherit">
+      <option value="10">10 topics</option>
+      <option value="12" selected>12 topics</option>
+      <option value="15">15 topics</option>
+      <option value="20">20 topics</option>
+    </select>
+    <button class="accent" onclick="suggestTopics()">+ Suggest Topics</button>
+    <button class="outline" onclick="refreshAll()">Refresh</button>
+  </div>
 </header>
 <main>
   <section>
@@ -339,11 +356,12 @@ async function refreshAll() {
   const t = await api('/api/topics');
   const list = document.getElementById('topicsList');
   if (!t.connected) { list.innerHTML = `<p style="color:#E94560">${t.error}</p>`; }
-  else if (!t.topics.length) { list.innerHTML = '<p>No topics yet. Click "Suggest 5 Topics" or add a custom one.</p>'; }
+  else if (!t.topics.length) { list.innerHTML = '<p>No topics yet. Click "+ Suggest Topics" or add a custom one.</p>'; }
   else {
     list.innerHTML = t.topics.map(r => `
       <div class="topic-row ${currentJob===r.ID?'active':''}" onclick="selectJob('${r.ID}')">
         <span class="badge">${r.ID}</span> <span class="badge">${r.Status||'Suggested'}</span>
+        ${(r.Status||'Suggested')==='Suggested' ? `<button class="accent" style="float:right;padding:4px 10px;font-size:12px" onclick="event.stopPropagation();markSelected('${r.ID}')">Select</button>` : ''}
         <div><strong>${r.Topic}</strong></div>
         <div style="font-size:12px;color:#6B7280">${r.Angle||''}</div>
         <div style="font-size:11px;margin-top:6px">
@@ -367,7 +385,22 @@ async function selectJob(id) {
     (a.has_preview ? `<a href="/preview/${id}/preview.html" target="_blank">Open Full Gate 2 Preview &rarr;</a> ` : '') +
     (a.has_video ? `<div style="margin-top:10px"><video controls width="240" src="/preview/${id}/short.mp4"></video></div>` : '');
 }
-async function suggestTopics() { toast('Fetching RSS & suggesting topics...'); await api('/api/topics/suggest',{method:'POST'}); toast('Added 5 topics!'); refreshAll(); }
+async function markSelected(id) {
+  await api(`/api/topics/${id}/select`, {method:'POST'});
+  currentJob = id;
+  toast(`Selected ${id}!`);
+  selectJob(id);
+}
+async function suggestTopics() {
+  const count = parseInt(document.getElementById('suggestCount').value, 10) || 12;
+  const focus = document.getElementById('suggestFocus').value.trim();
+  toast(`Fetching 20+ India feeds & suggesting ${count} diverse topics...`);
+  try {
+    const res = await api('/api/topics/suggest', {method:'POST', body:JSON.stringify({count, focus})});
+    toast(`Added ${(res.added||[]).length} topics!`);
+    refreshAll();
+  } catch(e) { toast('Error: ' + e.message); }
+}
 async function addCustomTopic() {
   const topic = document.getElementById('customTopic').value;
   if (!topic.trim()) return toast('Enter a topic first');

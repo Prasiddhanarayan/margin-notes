@@ -79,8 +79,9 @@ def build_parser() -> argparse.ArgumentParser:
     p_run = sub.add_parser("run", help="Run full two-gate orchestration cycle")
     p_run.add_argument("--dry-run", action="store_true", help="Validate config & print planned stages without API writes")
 
-    p_sug = sub.add_parser("suggest", help="Fetch RSS feeds and suggest 5 theory-lens topics")
-    p_sug.add_argument("--count", type=int, default=5)
+    p_sug = sub.add_parser("suggest", help="Fetch India RSS feeds and suggest diverse multi-domain topics")
+    p_sug.add_argument("--count", type=int, default=None, help="Number of topics to suggest (default from config.yaml: 12)")
+    p_sug.add_argument("--focus", default="", help="Optional theme/domain focus (leave blank for broad cross-domain mix)")
     p_sug.add_argument("--dry-run", action="store_true")
 
     p_poll = sub.add_parser("poll", help="Pick up Selected rows from Google Sheets")
@@ -145,7 +146,7 @@ def main(argv: Sequence[str] | None = None) -> int:
             return 0
 
         if args.command == "suggest":
-            added = suggest_and_push(count=args.count, dry_run=args.dry_run)
+            added = suggest_and_push(count=args.count, focus=args.focus, dry_run=args.dry_run)
             print(json.dumps(added, indent=2))
             return 0
 

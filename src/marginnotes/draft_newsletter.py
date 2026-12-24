@@ -124,10 +124,16 @@ Return ONLY valid JSON matching this schema:
         raw["visual_slots"] = normalized_slots
         draft = NewsletterDraft.model_validate(raw)
 
+        body_clean = draft.markdown_body.strip()
+        # Strip duplicate Takeaways block if Gemini already appended one inside markdown_body
+        import re as _re
+
+        body_clean = _re.split(r"\n##\s+Margin Notes Takeaways\b", body_clean, maxsplit=1)[0].strip()
+
         full_md = (
             f"# {draft.title}\n\n"
             f"*{draft.subtitle}*\n\n"
-            f"{draft.markdown_body.strip()}\n\n"
+            f"{body_clean}\n\n"
             "## Margin Notes Takeaways\n"
             + "\n".join(f"- {t}" for t in draft.takeaways)
             + "\n"

@@ -114,14 +114,33 @@ def concat_audio_files(wav_paths: list[Path], out_wav: Path) -> None:
 # Google Drive audio sync helpers (Service Account read-only)
 # ---------------------------------------------------------------------------
 def _build_drive_service(sa_json_path: str | Path | None = None) -> Any | None:
-    """Return an authenticated Google Drive v3 client if secrets/sa.json exists."""
+    """Return an authenticated Google Drive v3 client (preferring user OAuth drive_token.json over SA)."""
+    from googleapiclient.discovery import build
+
+    token_path = resolve_repo_path(get_env("DRIVE_TOKEN_JSON_PATH", "secrets/drive_token.json"))
+    if token_path.exists():
+        try:
+            from google.auth.transport.requests import Request
+            from google.oauth2.credentials import Credentials
+
+            creds = Credentials.from_authorized_user_file(
+                str(token_path),
+                ["https://www.googleapis.com/auth/drive"],
+            )
+            if creds and creds.expired and creds.refresh_token:
+                creds.refresh(Request())
+                token_path.write_text(creds.to_json(), encoding="utf-8")
+            if creds and creds.valid:
+                return build("drive", "v3", credentials=creds, cache_discovery=False)
+        except Exception:
+            pass
+
     sa_raw = sa_json_path or get_env("GOOGLE_SA_JSON_PATH", "secrets/sa.json")
     sa_path = resolve_repo_path(sa_raw)
     if not sa_path.exists():
         return None
     try:
         from google.oauth2 import service_account
-        from googleapiclient.discovery import build
 
         creds = service_account.Credentials.from_service_account_file(
             str(sa_path),

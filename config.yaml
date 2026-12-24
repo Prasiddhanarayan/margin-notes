@@ -45,6 +45,12 @@ tts:
   engine: "edge-tts"
   edge_voice: "en-IN-PrabhatNeural"
   use_colab_cloned_voice: true
+  # Google Drive folders for voice reference sample & Colab-generated scene WAVs
+  drive_voice_folder: "AI portfolio/Margin Notes/voice"
+  drive_voice_folder_id: "1K-xIiiWdP9wNdEg98b7wrI1BjCVJ76QG"
+  drive_jobs_folder: "AI portfolio/Margin Notes/jobs"
+  drive_jobs_folder_id: "1VQWP2R_bhml18c3yCISVWRBeftN-iYsD"
+  drive_ref_filename: "ref.wav"
 
 animation:
   # 20-30% of Short (~15-25s) uses high-quality cloud I2V animation
